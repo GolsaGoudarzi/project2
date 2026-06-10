@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نسبیت عام و هندسه فضا-زمان</title>
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            background-color: #0b0b16;
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+        }
+        #canvas-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: 1;
+        }
+        /* تایتل هوشمند که متن آن عوض می‌شود */
+        #model-title {
+            position: fixed;
+            top: 5%;
+            left: 50%;
+            transform: translateX(-50%) translateY(-20px);
+            z-index: 10;
+            background: rgba(20, 20, 40, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid #60a5fa;
+            color: #60a5fa;
+            padding: 0.8rem 3rem;
+            font-size: 1.8rem;
+            font-weight: bold;
+            border-radius: 30px;
+            box-shadow: 0 0 25px rgba(96, 165, 250, 0.5);
+            opacity: 0; 
+            transition: opacity 0.5s cubic-bezier(0.16, 1, 0.3, 1), transform 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+        }
+        #model-title.visible {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        .content-layer {
+            position: relative;
+            z-index: 2;
+            pointer-events: none;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .section {
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 5% 5%;
+            width: 38%; 
+            margin-right: auto; 
+        }
+        .infobox {
+            background: rgba(15, 15, 30, 0.75);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 2.5rem;
+            border-radius: 16px;
+            pointer-events: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        h1 {
+            font-size: 2.1rem;
+            margin-bottom: 1.5rem;
+            color: #a3b8cc;
+            line-height: 1.4;
+            border-bottom: 2px solid rgba(163, 184, 204, 0.2);
+            padding-bottom: 0.5rem;
+        }
+        p {
+            font-size: 1.15rem;
+            line-height: 1.8;
+            color: #e2e8f0;
+            text-align: justify;
+        }
+        .highlight {
+            color: #60a5fa;
+            font-weight: bold;
+        }
+    </style>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+</head>
+<body>
+
+    <div id="model-title">مدل</div>
+
+    <div id="canvas-container"></div>
+
+    <div class="content-layer">
+        <section class="section">
+            <div class="infobox">
+                <h1>هندسه نااقلیدسی و انحنای فضا-زمان</h1>
+                <p>در نسبیت عام، فضا-زمان یک موجود ایستا نیست. جرم‌ها مانند گوی‌های سنگین روی یک پارچه کشسان، هندسه اطراف خود را تغییر می‌دهند. این تغییر هندسه همان چیزی است که ما به عنوان گرانش حس می‌کنیم.</p>
+            </div>
+        </section>
+
+        <section class="section">
+            <div class="infobox">
+                <h1>سه مدل کلاسیک فضا</h1>
+                <p>برای نمایش ریاضی انحنا، از سه مدل استفاده می‌کنیم:</p>
+                <br>
+                <p><span class="highlight">مدل اول (کروی):</span> انحنای مثبت. <br> <span class="highlight">مدل دوم (تخت):</span> انحنای صفر. <br> <span class="highlight">مدل سوم (هذلولی):</span> انحنای منفی.</p>
+            </div>
+        </section>
+    </div>
+
+    <script>
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 3, 14); 
+
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        container.appendChild(renderer.domElement);
+
+        const controls = new THREE.OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;          
+        controls.dampingFactor = 0.035;         
+        controls.rotateSpeed = 0.75;            
+        controls.enablePan = false;             
+        controls.target.set(-2.2, 0, 0);           
+
+        const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
+        scene.add(ambientLight);
+
+        const mainLight = new THREE.DirectionalLight(0xffffff, 1.3);
+        mainLight.position.set(5, 15, 10);
+        scene.add(mainLight);
+
+        const masterGroup = new THREE.Group();
+        masterGroup.position.set(-2.5, 0, 0);
+        scene.add(masterGroup);
+        
+        const clickableObjects = [];
+        
+        const initialScale = 0.85;  
+        const expandedScale = 1.35; 
+        let currentTargetScale = initialScale;
+
+        const gridMat = new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.18 });
+        const goldMat = new THREE.LineBasicMaterial({ color: 0xfde047, linewidth: 3 });
+
+        // --- ۱. مدل دوم: تخت (Flat) ---
+        const flatGroup = new THREE.Group();
+        flatGroup.position.set(-4.8, 0, 0);
+        flatGroup.rotation.x = Math.PI / 6;
+        masterGroup.add(flatGroup);
+
+        const flatGeo = new THREE.PlaneGeometry(3, 3, 10, 10);
+        const flatMesh = new THREE.Mesh(flatGeo, new THREE.MeshStandardMaterial({ color: 0x2b4c7e, side: THREE.DoubleSide }));
+        flatMesh.rotation.x = -Math.PI / 2;
+        // شناسه‌گذاری
+        flatMesh.userData = { title: 'مدل دوم' };
+        flatGroup.add(flatMesh);
+        clickableObjects.push(flatMesh);
+
+        flatGroup.add(new THREE.Mesh(flatGeo, gridMat).clone().rotateX(-Math.PI/2));
+        
+        const flatLinePoints = [new THREE.Vector3(0, 0.02, -0.9), new THREE.Vector3(-0.9, 0.02, 0.8), new THREE.Vector3(0.9, 0.02, 0.8), new THREE.Vector3(0, 0.02, -0.9)];
+        flatGroup.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(flatLinePoints), goldMat));
+
+        // --- ۲. مدل اول: کروی (Spherical) ---
+        const sphGroup = new THREE.Group();
+        sphGroup.position.set(-0.2, 0, 0); 
+        masterGroup.add(sphGroup);
+
+        const radius = 1.4;
+        const sphMesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 32), new THREE.MeshStandardMaterial({ color: 0x93aebf, side: THREE.DoubleSide }));
+        // شناسه‌گذاری
+        sphMesh.userData = { title: 'مدل اول' };
+        sphGroup.add(sphMesh);
+        clickableObjects.push(sphMesh);
+
+        sphGroup.add(new THREE.Mesh(new THREE.SphereGeometry(radius, 32, 32), gridMat));
+
+        const patchGeo = new THREE.SphereGeometry(radius + 0.01, 16, 16, 0, Math.PI/2, 0, Math.PI/2);
+        const patchMesh = new THREE.Mesh(patchGeo, new THREE.MeshStandardMaterial({ color: 0x1d4ed8, transparent: true, opacity: 0.7 }));
+        patchMesh.rotation.y = Math.PI/4;
+        sphGroup.add(patchMesh);
+
+        // --- ۳. مدل سوم: هذلولی (Hyperbolic) ---
+        const hypGroup = new THREE.Group();
+        hypGroup.position.set(4.4, 0, 0); 
+        masterGroup.add(hypGroup);
+
+        const saddleGeo = new THREE.BufferGeometry();
+        const verts = [];
+        const size = 2.6;
+        for (let i = 0; i <= 20; i++) {
+            for (let j = 0; j <= 20; j++) {
+                let x = (i/20 - 0.5) * size;
+                let z = (j/20 - 0.5) * size;
+                let y = (x*x - z*z) * 0.4;
+                verts.push(x, y, z);
+            }
+        }
+        const indices = [];
+        for (let i = 0; i < 20; i++) {
+            for (let j = 0; j < 20; j++) {
+                let a = i*21+j, b = i*21+j+1, c = (i+1)*21+j, d = (i+1)*21+j+1;
+                indices.push(a, b, c, b, d, c);
+            }
+        }
+        saddleGeo.setAttribute('position', new THREE.Float32BufferAttribute(verts, 3));
+        saddleGeo.setIndex(indices);
+        saddleGeo.computeVertexNormals();
+
+        const saddleMesh = new THREE.Mesh(saddleGeo, new THREE.MeshStandardMaterial({ color: 0x6b5b95, side: THREE.DoubleSide }));
+        // شناسه‌گذاری
+        saddleMesh.userData = { title: 'مدل سوم' };
+        hypGroup.add(saddleMesh);
+        clickableObjects.push(saddleMesh);
+
+        hypGroup.add(new THREE.Mesh(saddleGeo, gridMat));
+
+        masterGroup.scale.set(initialScale, initialScale, initialScale);
+
+        // --- سیستم Raycaster برای تشخیص مدل انتخابی ---
+        const raycaster = new THREE.Raycaster();
+        const mouse = new THREE.Vector2();
+        const titleElement = document.getElementById('model-title');
+
+        window.addEventListener('click', (e) => {
+            mouse.x = (e.clientX / window.innerWidth) * 2 - 1;
+            mouse.y = -(e.clientY / window.innerHeight) * 2 + 1;
+
+            raycaster.setFromCamera(mouse, camera);
+            const hits = raycaster.intersectObjects(clickableObjects);
+
+            if (hits.length > 0) {
+                // پیدا کردن نام مدل از اطلاعات ذخیره شده در آن
+                const clickedName = hits[0].object.userData.title;
+                titleElement.innerText = clickedName;
+                titleElement.classList.add('visible');
+                currentTargetScale = expandedScale;
+            } else {
+                titleElement.classList.remove('visible');
+                currentTargetScale = initialScale;
+            }
+        });
+
+        function animate() {
+            requestAnimationFrame(animate);
+            if (masterGroup) {
+                const s = masterGroup.scale.x;
+                const nextS = s + (currentTargetScale - s) * 0.1;
+                masterGroup.scale.set(nextS, nextS, nextS);
+            }
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+
+        window.addEventListener('resize', () => {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        });
+    </script>
+</body>
+</html>
